@@ -3,297 +3,192 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>技师状态管理</title>
+    <title>技师状态 — 智能预约系统</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/styles.css" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-        
-        .container { 
-            max-width: 1000px; 
-            margin: 0 auto; 
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(20px);
-            border-radius: 20px; 
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.2);
-        }
-        
-        .header {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            padding: 30px;
-            color: white;
-            text-align: center;
-            position: relative;
+        body { background: var(--rice-paper); padding: 20px; min-height: 100vh; }
+
+        .page-container {
+            max-width: 960px;
+            margin: 0 auto;
+            background: var(--pure-white);
+            border: 1px solid var(--light-ink);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
             overflow: hidden;
         }
-        
-        .header::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
-            animation: shimmer 3s infinite;
+
+        .back-nav {
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--light-ink);
         }
-        
-        @keyframes shimmer {
-            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
-        }
-        
-        .header h2 {
-            font-size: 28px;
-            font-weight: 600;
-            margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 15px;
-        }
-        
-        .header p {
-            font-size: 16px;
-            opacity: 0.9;
-        }
-        
-        .content {
-            padding: 30px;
-        }
-        
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .stat-card {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 15px;
-            text-align: center;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-        }
-        
-        .stat-card i {
-            font-size: 24px;
-            margin-bottom: 10px;
-        }
-        
-        .stat-card .number {
-            font-size: 24px;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-        
-        .stat-card .label {
-            font-size: 14px;
-            opacity: 0.9;
-        }
-        
-        .table-container {
-            background: white;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
-        }
-        
-        table { 
-            width: 100%; 
-            border-collapse: collapse;
-        }
-        
-        th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px 15px;
-            text-align: center;
-            font-weight: 600;
-            font-size: 14px;
-        }
-        
-        td { 
-            padding: 18px 15px; 
-            text-align: center;
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-            font-size: 14px;
-        }
-        
-        tbody tr {
-            transition: all 0.3s ease;
-        }
-        
-        tbody tr:hover { 
-            background: linear-gradient(135deg, rgba(79, 172, 254, 0.05), rgba(0, 242, 254, 0.05));
-            transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        }
-        
-        .status-badge {
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-        
-        .status-available {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            color: white;
-        }
-        
-        .status-busy {
-            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-            color: white;
-        }
-        
-        .gender-badge {
-            padding: 4px 8px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-        
-        .gender-male {
-            background: rgba(79, 172, 254, 0.1);
-            color: #4facfe;
-        }
-        
-        .gender-female {
-            background: rgba(240, 147, 251, 0.1);
-            color: #f093fb;
-        }
-        
-        .nav-btn { 
-            padding: 12px 30px;
-            border-radius: 25px;
-            border: none;
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            color: white;
-            font-size: 16px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 8px 25px rgba(79, 172, 254, 0.3);
+        .back-nav a {
+            color: var(--ink-soft);
+            font-size: 0.85rem;
             display: inline-flex;
             align-items: center;
-            gap: 10px;
-            text-decoration: none;
+            gap: 6px;
+            transition: color var(--duration-fast) var(--ease-out);
         }
-        
-        .nav-btn:hover { 
-            transform: translateY(-2px);
-            box-shadow: 0 12px 35px rgba(79, 172, 254, 0.4);
+        .back-nav a:hover { color: var(--cinnabar); }
+
+        .content { padding: 28px 32px; }
+
+        /* 统计卡片 */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
         }
-        
-        .nav-btn:active {
-            transform: translateY(0);
-        }
-        
-        .actions {
+        .stat-mini {
+            background: var(--pure-white);
+            border: 1px solid var(--light-ink);
+            border-radius: var(--radius-md);
+            padding: 20px;
             text-align: center;
-            margin-top: 20px;
+            transition: all var(--duration-normal) var(--ease-out);
         }
-        
+        .stat-mini:hover { border-color: var(--jade); transform: translateY(-2px); }
+        .stat-mini .stat-icon { font-size: 1.4rem; margin-bottom: 8px; }
+        .stat-mini .stat-num {
+            font-family: var(--font-display);
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: var(--ink-black);
+            margin-bottom: 4px;
+        }
+        .stat-mini .stat-label {
+            font-size: 0.78rem;
+            color: var(--ink-faint);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        /* 表格 */
+        .table-wrap {
+            background: var(--pure-white);
+            border: 1px solid var(--light-ink);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            background: var(--ink-black);
+            color: var(--pure-white);
+            padding: 14px 16px;
+            text-align: center;
+            font-family: var(--font-body);
+            font-size: 0.82rem;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        td {
+            padding: 14px 16px;
+            text-align: center;
+            border-bottom: 1px solid var(--light-ink);
+            font-size: 0.9rem;
+            color: var(--ink-black);
+        }
+        tbody tr { transition: background var(--duration-fast) var(--ease-out); }
+        tbody tr:hover { background: var(--jade-subtle); }
+        tbody tr:last-child td { border-bottom: none; }
+
+        .status-tag {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: var(--radius-full);
+            font-size: 0.78rem;
+            font-weight: 500;
+        }
+        .status-available { background: var(--success-bg); color: var(--success); }
+        .status-busy { background: var(--cinnabar-light); color: var(--cinnabar); }
+
+        .gender-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: var(--radius-full);
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .gender-male { background: var(--info-bg); color: var(--info); }
+        .gender-female { background: var(--cinnabar-light); color: var(--cinnabar); }
+
+        .tech-id { color: var(--ink-faint); font-size: 0.82rem; }
+
+        .actions { text-align: center; margin-top: 8px; }
+
         @media (max-width: 768px) {
-            .container {
-                margin: 10px;
-                border-radius: 15px;
-            }
-            
-            .header, .content {
-                padding: 20px;
-            }
-            
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            table {
-                font-size: 13px;
-            }
-            
-            th, td {
-                padding: 12px 8px;
-            }
+            body { padding: 0; }
+            .page-container { border-radius: 0; border: none; }
+            .content { padding: 16px; }
+            th, td { padding: 10px 8px; font-size: 0.82rem; }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h2>
-                <i class="fas fa-users"></i>
-                技师状态管理
-            </h2>
-            <p>实时查看技师工作状态和个人信息</p>
+    <div class="page-container">
+        <div class="back-nav">
+            <a href="/"><i class="fas fa-arrow-left"></i> 返回聊天</a>
         </div>
-        
+
+        <div class="page-header">
+            <h2><i class="fas fa-users"></i> 技师状态管理</h2>
+            <p>实时查看技师工作状态与个人信息</p>
+        </div>
+
         <div class="content">
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <i class="fas fa-users"></i>
-                    <div class="number">{{ technicians|length }}</div>
-                    <div class="label">总技师数</div>
+            <div class="stats-row">
+                <div class="stat-mini">
+                    <div class="stat-icon" style="color:var(--cinnabar);"><i class="fas fa-users"></i></div>
+                    <div class="stat-num">{{ technicians|length }}</div>
+                    <div class="stat-label">总技师数</div>
                 </div>
-                <div class="stat-card">
-                    <i class="fas fa-user-check"></i>
-                    <div class="number">{{ technicians|selectattr('gender', 'equalto', '男')|list|length }}</div>
-                    <div class="label">男技师</div>
+                <div class="stat-mini">
+                    <div class="stat-icon" style="color:var(--info);"><i class="fas fa-mars"></i></div>
+                    <div class="stat-num">{{ technicians|selectattr('gender', 'equalto', '男')|list|length }}</div>
+                    <div class="stat-label">男技师</div>
                 </div>
-                <div class="stat-card">
-                    <i class="fas fa-user-check"></i>
-                    <div class="number">{{ technicians|selectattr('gender', 'equalto', '女')|list|length }}</div>
-                    <div class="label">女技师</div>
+                <div class="stat-mini">
+                    <div class="stat-icon" style="color:var(--cinnabar);"><i class="fas fa-venus"></i></div>
+                    <div class="stat-num">{{ technicians|selectattr('gender', 'equalto', '女')|list|length }}</div>
+                    <div class="stat-label">女技师</div>
                 </div>
             </div>
-            
-            <div class="table-container">
+
+            <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
-                            <th><i class="fas fa-id-badge"></i> 技师ID</th>
-                            <th><i class="fas fa-user"></i> 姓名</th>
-                            <th><i class="fas fa-venus-mars"></i> 性别</th>
-                            <th><i class="fas fa-dumbbell"></i> 力气/倾向</th>
-                            <th><i class="fas fa-info-circle"></i> 状态</th>
+                            <th>技师 ID</th>
+                            <th>姓名</th>
+                            <th>性别</th>
+                            <th>力度 / 倾向</th>
+                            <th>状态</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for tech in technicians %}
                         <tr>
-                            <td><strong>{{ tech.id }}</strong></td>
-                            <td>{{ tech.name }}</td>
+                            <td><span class="tech-id">{{ tech.id }}</span></td>
+                            <td><strong>{{ tech.name }}</strong></td>
                             <td>
                                 {% if tech.gender %}
-                                    <span class="gender-badge {{ 'gender-male' if tech.gender == '男' else 'gender-female' }}">
+                                    <span class="gender-tag {{ 'gender-male' if tech.gender == '男' else 'gender-female' }}">
                                         <i class="fas {{ 'fa-mars' if tech.gender == '男' else 'fa-venus' }}"></i>
                                         {{ tech.gender }}
                                     </span>
                                 {% else %}
-                                    <span style="color: #999;">未设置</span>
+                                    <span style="color:var(--ink-faint);">未设置</span>
                                 {% endif %}
                             </td>
                             <td>{{ tech.strength or '标准' }}</td>
                             <td>
-                                <span class="status-badge status-available">
-                                    <i class="fas fa-check-circle"></i>
-                                    可预约
+                                <span class="status-tag status-available">
+                                    <i class="fas fa-check-circle"></i> 可预约
                                 </span>
                             </td>
                         </tr>
@@ -301,11 +196,10 @@
                     </tbody>
                 </table>
             </div>
-            
+
             <div class="actions">
-                <a href="/" class="nav-btn">
-                    <i class="fas fa-home"></i>
-                    返回主界面
+                <a href="/" class="btn btn-primary">
+                    <i class="fas fa-home"></i> 返回主界面
                 </a>
             </div>
         </div>

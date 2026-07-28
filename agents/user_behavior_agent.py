@@ -60,12 +60,12 @@ class UserBehaviorAgent:
         return create_chat_model(temperature=0.7)
     
     def record_behavior(self, action_type: str, action_data: Dict[str, Any], 
-                       technician_id: str = None, session_id: str = "default_session") -> bool:
+                       technician_id: str = None, session_id: str = "default_session",
+                       user_id: str = "default_user") -> bool:
         """记录用户行为"""
         try:
-            # 优先使用Services层，保持向后兼容
             return self.user_behavior_service.record_behavior(
-                user_id="default_user",  # 统一使用default_user作为用户ID
+                user_id=user_id,
                 action_type=action_type,
                 action_data=action_data,
                 technician_id=technician_id,

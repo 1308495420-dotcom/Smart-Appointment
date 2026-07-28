@@ -39,13 +39,14 @@ class AgentRouter:
         if self.consultant_agent and hasattr(self.consultant_agent, 'set_shared_state'):
             self.consultant_agent.set_shared_state(self.state_manager.state)
     
-    async def route_to_appointment(self, task: str) -> AsyncGenerator[str, None]:
+    async def route_to_appointment(self, task: str, _redirect_count: int = 0) -> AsyncGenerator[str, None]:
         """
         路由到预约Agent处理
-        
+
         Args:
             task: 用户任务内容
-            
+            _redirect_count: 重定向计数（防止死循环）
+
         Yields:
             str: 流式响应内容
         """
@@ -67,13 +68,14 @@ class AgentRouter:
             yield f"[ERROR]预约处理失败: {str(e)}"
             self.state_manager.reset_to_classify()
     
-    async def route_to_consultation(self, task: str) -> AsyncGenerator[str, None]:
+    async def route_to_consultation(self, task: str, _redirect_count: int = 0) -> AsyncGenerator[str, None]:
         """
         路由到咨询Agent处理
-        
+
         Args:
             task: 用户任务内容
-            
+            _redirect_count: 重定向计数（防止死循环）
+
         Yields:
             str: 流式响应内容
         """
@@ -83,15 +85,22 @@ class AgentRouter:
         
         # 转换状态
         self.state_manager.transition_to_consultation()
-        
+
         # 生成思考提示
         yield "[THOUGHT][归类机器人] 归类机器人：我发现这是一个咨询任务，我将转给咨询机器人处理。"
-        
+
         # 调用咨询Agent
         try:
             async with self.consultant_agent as agent:
-                async for token in agent.consult_stream(task):
-                    yield token
+                # 重入场景：跳过二级分类器，信任一级分类器的判断
+                if _redirect_count > 0:
+                    async for token in agent.consultation_processor.process_consultation_stream(
+                        task, agent.session_id
+                    ):
+                        yield token
+                else:
+                    async for token in agent.consult_stream(task):
+                        yield token
         except Exception as e:
             yield f"[ERROR]咨询处理失败: {str(e)}"
             self.state_manager.reset_to_classify()

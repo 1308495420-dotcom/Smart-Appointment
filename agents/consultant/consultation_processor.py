@@ -35,14 +35,18 @@ class ConsultationProcessor:
         try:
             # 1. 检索知识
             knowledge_docs = await self.knowledge_retriever.search_knowledge(user_input, top_k=3)
-            
-            # 2. 生成响应
+
+            # 2. 注入实时技师数据，让 LLM 能回答"多少个技师"等动态问题
+            dynamic_context = await self._get_dynamic_context()
+            knowledge_docs.extend(dynamic_context)
+
+            # 3. 生成响应
             async for token in self.response_generator.generate_response_stream(user_input, knowledge_docs):
                 yield token
-            
-            # 3. 记录用户行为
+
+            # 4. 记录用户行为
             await self._record_consultation_behavior(user_input, knowledge_docs, session_id)
-            
+
         except Exception as e:
             yield f"[REPLY][咨询机器人]抱歉，处理您的问题时出现了错误：{str(e)}"
     
@@ -60,6 +64,32 @@ class ConsultationProcessor:
             async for token in unrelated_callback(user_input):
                 yield token
     
+    async def _get_dynamic_context(self) -> list:
+        """注入实时业务数据（技师数量、排班等），让咨询回答更精准"""
+        docs = []
+        try:
+            from services.technician_service import TechnicianService
+            tech_service = TechnicianService()
+            technicians = tech_service.get_all_technicians()
+
+            if technicians:
+                count = len(technicians)
+                male_count = sum(1 for t in technicians if t.get('gender') == '男')
+                female_count = count - male_count
+                name_list = '、'.join(t['name'] for t in technicians)
+
+                docs.append({
+                    'content': (
+                        f"当前共有 {count} 位技师（{male_count} 位男技师、{female_count} 位女技师）。"
+                        f"技师名单：{name_list}。"
+                    ),
+                    'category': '技师信息（实时）',
+                    'score': 1.0,
+                })
+        except Exception:
+            pass
+        return docs
+
     async def _record_consultation_behavior(self, user_input: str, knowledge_docs: list, session_id: str):
         """记录咨询行为"""
         try:

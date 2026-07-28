@@ -37,28 +37,44 @@ class ClassificationProcessor:
         self.agent_router = agent_router
         self.unrelated_handler = unrelated_handler
     
-    async def process_task_stream(self, task: str) -> AsyncGenerator[str, None]:
+    async def process_task_stream(self, task: str,
+                                   _redirect_count: int = 0) -> AsyncGenerator[str, None]:
         """
         流式处理任务分类和路由
-        
+
         Args:
             task: 用户输入的任务内容
-            
+            _redirect_count: 内部计数器，防止归类↔咨询无限踢皮球
+
         Yields:
             str: 流式响应内容
         """
+        MAX_REDIRECTS = 3  # 最多重路由 3 次，超过就终止
+
+        # 每次新入口重置计数器（非重入调用）
+        if _redirect_count == 0:
+            self._redirect_guard = 0
+        else:
+            self._redirect_guard = getattr(self, '_redirect_guard', 0) + 1
+
         try:
+            if self._redirect_guard >= MAX_REDIRECTS:
+                self._redirect_guard = 0
+                yield "[REPLY]抱歉，我暂时无法确定如何处理您的请求。请换个方式描述您的问题，或者直接告诉我您想预约还是咨询服务。"
+                self.state_manager.force_reset()
+                return
+
             # 检查是否需要进行分类
             if self.state_manager.should_classify():
                 # 进行任务分类
                 category = await self.task_classifier.classify_task(task)
-                
-                # 根据分类结果路由
+
+                # 根据分类结果路由，传入重定向计数
                 if category == "appointment" and self.agent_router.appointment_agent:
                     async for token in self.agent_router.route_to_appointment(task):
                         yield token
                 elif category == "query" and self.agent_router.consultant_agent:
-                    async for token in self.agent_router.route_to_consultation(task):
+                    async for token in self.agent_router.route_to_consultation(task, self._redirect_guard):
                         yield token
                 else:
                     # 不支持的任务类型
@@ -68,10 +84,11 @@ class ClassificationProcessor:
                 # 根据当前状态继续处理
                 async for token in self.agent_router.route_by_state(task):
                     yield token
-                    
+
         except Exception as e:
             # 处理异常情况
             yield f"[ERROR]处理任务时发生错误: {str(e)}"
+            self._redirect_guard = 0
             self.state_manager.force_reset()
     
     async def process_task_sync(self, task: str) -> str:

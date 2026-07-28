@@ -4,6 +4,14 @@ FastAPI应用程序
 主应用程序入口，配置中间件、路由和异常处理
 自动初始化知识库和技师数据
 """
+import sys
+import io
+
+# Windows 下强制 stdout 使用 UTF-8，避免 emoji 等字符导致 GBK 编码报错
+if sys.platform == "win32":
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
+
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -39,30 +47,30 @@ class SearchRequest(BaseModel):
 async def initialize_system():
     """系统启动时自动初始化"""
     try:
-        logger.info("🚀 正在初始化智能预约系统...")
+        logger.info("[启动] 正在初始化智能预约系统...")
         
         # 初始化知识库服务
-        logger.info("📚 初始化知识库服务...")
+        logger.info("[知识库] 初始化知识库服务...")
         knowledge_service = KnowledgeService()
         await knowledge_service.initialize()
         
         # 初始化技师服务
-        logger.info("👨‍⚕️ 初始化技师服务...")
+        logger.info("[技师] 初始化技师服务...")
         technician_service = TechnicianService()
         technician_service.initialize_default_technicians()
         
         # 初始化推荐服务
-        logger.info("🎯 启动推荐调度服务...")
+        logger.info("[调度] 启动推荐调度服务...")
         recommendation_service = RecommendationService()
         if recommendation_service.start_scheduler():
-            logger.info("✅ 推荐调度服务启动成功")
+            logger.info("[OK] 推荐调度服务启动成功")
         else:
-            logger.warning("⚠️ 推荐调度服务启动失败")
+            logger.warning("[警告] 推荐调度服务启动失败")
         
-        logger.info("✅ 系统初始化完成！")
+        logger.info("[OK] 系统初始化完成!")
         
     except Exception as e:
-        logger.error(f"❌ 系统初始化失败: {e}")
+        logger.error(f"[错误] 系统初始化失败: {e}")
         raise
 
 def create_app() -> FastAPI:
@@ -112,4 +120,4 @@ app = create_app()
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8001)
+    uvicorn.run(app, host="127.0.0.1", port=8000)

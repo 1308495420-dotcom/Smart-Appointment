@@ -10,3 +10,4 @@ class StateEnum(Enum):
 class SharedState:
     def __init__(self):
         self.value = StateEnum.CLASSIFY
+        self.redirect_count = 0

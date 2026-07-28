@@ -3,19 +3,17 @@ Web界面路由
 
 处理前端页面渲染和聊天功能
 """
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Header
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from api.chat_handler import ProcessUserInput_stream
+from api.core.auth import get_optional_user
 import logging
 
-# 创建logger实例
 logger = logging.getLogger(__name__)
-# 模板配置
 templates = Jinja2Templates(directory="web/templates")
 
-# Web路由器
 router = APIRouter(tags=["Web界面"])
 
 class ChatRequest(BaseModel):
@@ -28,18 +26,44 @@ async def read_root(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
 
 @router.post("/chat/stream", summary="流式聊天")
-async def chat_stream_endpoint(chat: ChatRequest):
+async def chat_stream_endpoint(
+    chat: ChatRequest,
+    authorization: str | None = Header(default=None)
+):
     """处理流式聊天请求"""
+    username = None
+    if authorization and authorization.startswith("Bearer "):
+        try:
+            from api.core.auth import decode_token
+            payload = decode_token(authorization.split(" ")[1])
+            if payload:
+                username = payload.get("sub")
+        except Exception:
+            pass
+    
     async def token_generator():
-        async for token in ProcessUserInput_stream(chat.message):
+        async for token in ProcessUserInput_stream(chat.message, username=username):
             yield token
     return StreamingResponse(token_generator(), media_type="text/plain")
 
 @router.post("/chat", summary="兼容性聊天接口")
-async def chat_endpoint(chat: ChatRequest):
+async def chat_endpoint(
+    chat: ChatRequest,
+    authorization: str | None = Header(default=None)
+):
     """兼容性聊天接口，建议使用/chat/stream"""
+    username = None
+    if authorization and authorization.startswith("Bearer "):
+        try:
+            from api.core.auth import decode_token
+            payload = decode_token(authorization.split(" ")[1])
+            if payload:
+                username = payload.get("sub")
+        except Exception:
+            pass
+    
     async def token_generator():
-        async for token in ProcessUserInput_stream(chat.message):
+        async for token in ProcessUserInput_stream(chat.message, username=username):
             yield token
     return StreamingResponse(token_generator(), media_type="text/plain")
 

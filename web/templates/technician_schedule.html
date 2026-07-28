@@ -3,340 +3,215 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>技师排班管理</title>
+    <title>技师排班 — 智能预约系统</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/styles.css" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-        
-        .container { 
-            max-width: 1200px; 
-            margin: 0 auto; 
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(20px);
-            border-radius: 20px; 
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.2);
-        }
-        
-        .header {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            padding: 30px;
-            color: white;
-            text-align: center;
-            position: relative;
+        body { background: var(--rice-paper); padding: 20px; min-height: 100vh; }
+
+        .page-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: var(--pure-white);
+            border: 1px solid var(--light-ink);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
             overflow: hidden;
         }
-        
-        .header::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
-            animation: shimmer 3s infinite;
+
+        .back-nav {
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--light-ink);
         }
-        
-        @keyframes shimmer {
-            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
-        }
-        
-        .header h2 {
-            font-size: 28px;
-            font-weight: 600;
-            margin-bottom: 10px;
-            display: flex;
+        .back-nav a {
+            color: var(--ink-soft);
+            font-size: 0.85rem;
+            display: inline-flex;
             align-items: center;
+            gap: 6px;
+            transition: color var(--duration-fast) var(--ease-out);
+        }
+        .back-nav a:hover { color: var(--cinnabar); }
+
+        .content { padding: 28px 32px; }
+
+        /* 信息面板 */
+        .info-panel {
+            background: var(--mist);
+            border: 1px solid var(--light-ink);
+            border-radius: var(--radius-md);
+            padding: 20px 24px;
+            margin-bottom: 28px;
+            text-align: center;
+        }
+        .info-panel h3 {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            color: var(--ink-black);
+        }
+        .info-panel p {
+            color: var(--ink-soft);
+            font-size: 0.88rem;
+            margin-bottom: 4px;
+        }
+        .info-panel .highlight { color: var(--cinnabar); font-weight: 500; }
+
+        /* 图例 */
+        .legend-row {
+            display: flex;
             justify-content: center;
-            gap: 15px;
-        }
-        
-        .header p {
-            font-size: 16px;
-            opacity: 0.9;
-        }
-        
-        .content {
-            padding: 30px;
-        }
-        
-        .schedule-info {
-            background: linear-gradient(135deg, rgba(79, 172, 254, 0.1), rgba(0, 242, 254, 0.1));
-            border-radius: 15px;
-            padding: 20px;
-            margin-bottom: 30px;
-            text-align: center;
-        }
-        
-        .schedule-info h3 {
-            color: #4facfe;
-            margin-bottom: 10px;
-            font-size: 20px;
-        }
-        
-        .schedule-info p {
-            color: #666;
-            margin-bottom: 10px;
-        }
-        
-        .time-legend {
-            display: flex;
-            justify-content: space-between;
             align-items: center;
-            margin: 20px 0;
-            padding: 0 150px;
-            color: #666;
-            font-weight: 500;
+            gap: 32px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            font-size: 0.85rem;
+            color: var(--ink-soft);
         }
-        
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
+        .legend-item { display: flex; align-items: center; gap: 8px; }
         .legend-dot {
             width: 12px;
             height: 12px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            background: var(--cinnabar);
         }
-        
-        .timeline-container {
-            background: white;
-            border-radius: 15px;
+
+        /* 时间线 */
+        .timeline-wrap {
+            background: var(--pure-white);
+            border: 1px solid var(--light-ink);
+            border-radius: var(--radius-md);
             padding: 20px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
+            margin-bottom: 24px;
         }
-        
-        .timeline-row { 
-            display: flex; 
-            align-items: center; 
-            margin-bottom: 20px;
-            padding: 15px;
-            background: rgba(248, 250, 252, 0.5);
-            border-radius: 12px;
-            transition: all 0.3s ease;
+
+        .timeline-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+            padding: 14px;
+            background: var(--mist);
+            border-radius: var(--radius-md);
+            transition: all var(--duration-fast) var(--ease-out);
         }
-        
-        .timeline-row:hover {
-            background: rgba(79, 172, 254, 0.05);
-            transform: translateX(5px);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        }
-        
-        .info { 
-            width: 140px; 
-            text-align: left;
+        .timeline-row:last-child { margin-bottom: 0; }
+        .timeline-row:hover { background: var(--jade-subtle); }
+
+        .tl-info {
+            width: 130px;
+            flex-shrink: 0;
             padding-right: 20px;
         }
-        
-        .tech-name {
-            font-size: 16px;
+        .tl-name {
             font-weight: 600;
-            color: #333;
-            margin-bottom: 5px;
+            font-size: 0.93rem;
+            color: var(--ink-black);
+            margin-bottom: 4px;
         }
-        
-        .tech-id {
-            font-size: 12px;
-            color: #888;
-            background: rgba(79, 172, 254, 0.1);
-            padding: 2px 8px;
-            border-radius: 10px;
+        .tl-id {
+            font-size: 0.75rem;
+            color: var(--ink-faint);
+            background: var(--pure-white);
             display: inline-block;
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
         }
-        
-        .timeline { 
-            position: relative; 
-            flex: 1; 
-            height: 40px; 
-            background: linear-gradient(to right, #f8f9fa, #e9ecef);
-            border-radius: 20px; 
-            margin-left: 20px;
-            border: 2px solid rgba(0,0,0,0.05);
+
+        .tl-bar-wrap {
+            position: relative;
+            flex: 1;
+            height: 36px;
+            background: var(--light-ink);
+            border-radius: var(--radius-full);
+            margin-left: 16px;
             overflow: hidden;
         }
-        
-        .busy-block {
-            position: absolute; 
-            height: 100%; 
-            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-            border-radius: 18px;
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            color: white; 
-            font-size: 12px;
-            font-weight: 600;
-            box-shadow: 0 2px 8px rgba(250, 112, 154, 0.3);
-            transition: all 0.3s ease;
-        }
-        
-        .busy-block:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(250, 112, 154, 0.5);
-        }
-        
-        .time-markers {
+
+        .tl-busy {
             position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            pointer-events: none;
-        }
-        
-        .time-marker {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            width: 1px;
-            background: rgba(0,0,0,0.1);
-        }
-        
-        .nav-btn { 
-            padding: 12px 30px;
-            border-radius: 25px;
-            border: none;
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            color: white;
-            font-size: 16px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 8px 25px rgba(79, 172, 254, 0.3);
-            display: inline-flex;
+            height: 100%;
+            background: var(--cinnabar);
+            border-radius: var(--radius-full);
+            display: flex;
             align-items: center;
-            gap: 10px;
-            text-decoration: none;
+            justify-content: center;
+            color: var(--pure-white);
+            font-size: 0.72rem;
+            font-weight: 500;
+            transition: all var(--duration-fast) var(--ease-out);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 0 8px;
         }
-        
-        .nav-btn:hover { 
+        .tl-busy:hover {
+            filter: brightness(1.1);
             transform: translateY(-2px);
-            box-shadow: 0 12px 35px rgba(79, 172, 254, 0.4);
+            box-shadow: 0 2px 8px rgba(200, 128, 74, 0.35);
         }
-        
-        .nav-btn:active {
-            transform: translateY(0);
-        }
-        
-        .actions {
-            text-align: center;
-            margin-top: 20px;
-        }
-        
+
+        .actions { text-align: center; margin-top: 8px; }
+
         .empty-state {
             text-align: center;
             padding: 40px;
-            color: #666;
+            color: var(--ink-faint);
         }
-        
-        .empty-state i {
-            font-size: 48px;
-            color: #ddd;
-            margin-bottom: 20px;
-        }
-        
+        .empty-state i { font-size: 2.5rem; color: var(--light-ink); margin-bottom: 16px; display: block; }
+
         @media (max-width: 768px) {
-            .container {
-                margin: 10px;
-                border-radius: 15px;
-            }
-            
-            .header, .content {
-                padding: 20px;
-            }
-            
-            .time-legend {
-                padding: 0 20px;
-                flex-direction: column;
-                gap: 10px;
-            }
-            
-            .timeline-row {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            
-            .info {
-                width: 100%;
-                text-align: center;
-                margin-bottom: 15px;
-            }
-            
-            .timeline {
-                margin-left: 0;
-            }
+            body { padding: 0; }
+            .page-container { border-radius: 0; border: none; }
+            .content { padding: 16px; }
+            .legend-row { gap: 16px; }
+            .timeline-row { flex-direction: column; align-items: stretch; }
+            .tl-info { width: 100%; text-align: center; margin-bottom: 12px; padding: 0; }
+            .tl-bar-wrap { margin-left: 0; height: 30px; }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h2>
-                <i class="fas fa-calendar-alt"></i>
-                技师排班管理
-            </h2>
-            <p>实时查看技师工作时间安排和预约状态</p>
+    <div class="page-container">
+        <div class="back-nav">
+            <a href="/"><i class="fas fa-arrow-left"></i> 返回聊天</a>
         </div>
-        
+
+        <div class="page-header">
+            <h2><i class="fas fa-calendar-alt"></i> 技师排班管理</h2>
+            <p>实时查看技师工作时间安排与预约状态</p>
+        </div>
+
         <div class="content">
-            <div class="schedule-info">
+            <div class="info-panel">
                 <h3><i class="fas fa-clock"></i> 营业时间说明</h3>
-                <p>今日日期：{{ current_date }}（北京时间）</p>
-                <p>工作时间：12:00 - 22:00 （共10小时）</p>
-                <p>红色区域表示已预约时间段，空白区域为可预约时间</p>
+                <p>今日日期：<span class="highlight">{{ current_date }}</span>（北京时间）</p>
+                <p>工作时间：<span class="highlight">12:00 — 22:00</span>（共 10 小时）</p>
+                <p style="font-size:0.82rem;">红色区域表示已预约时段，空白区域为可预约时间</p>
             </div>
-            
-            <div class="time-legend">
+
+            <div class="legend-row">
                 <div class="legend-item">
-                    <i class="fas fa-clock"></i>
+                    <i class="fas fa-clock" style="color:var(--jade);"></i>
                     <span>12:00 开始营业</span>
                 </div>
                 <div class="legend-item">
                     <span class="legend-dot"></span>
-                    <span>已预约时间段</span>
+                    <span>已预约时段</span>
                 </div>
                 <div class="legend-item">
-                    <i class="fas fa-moon"></i>
+                    <i class="fas fa-moon" style="color:var(--ink-faint);"></i>
                     <span>22:00 结束营业</span>
                 </div>
             </div>
-            
-            <div class="timeline-container">
+
+            <div class="timeline-wrap">
                 {% if schedule and schedule|length > 0 %}
                     {% for tech in schedule %}
                     <div class="timeline-row">
-                        <div class="info">
-                            <div class="tech-name">{{ tech.name }}</div>
-                            <div class="tech-id">ID: {{ tech.id }}</div>
+                        <div class="tl-info">
+                            <div class="tl-name">{{ tech.name }}</div>
+                            <div class="tl-id">ID: {{ tech.id }}</div>
                         </div>
-                        <div class="timeline">
-                            <!-- 时间刻度标记 -->
-                            <div class="time-markers">
-                                {% for hour in range(12, 23) %}
-                                    {% set left = ((hour - 12) / 10) * 100 %}
-                                    <div class="time-marker" style="left: {{ left }}%;"></div>
-                                {% endfor %}
-                            </div>
-                            
-                            <!-- 预约时间段 -->
+                        <div class="tl-bar-wrap">
                             {% for period in tech.busy_periods %}
                             {% set start = period.start.split(':') %}
                             {% set end = period.end.split(':') %}
@@ -346,9 +221,8 @@
                             {% set total_minutes = (22 - 12) * 60 %}
                             {% set left = ((start_minutes - base_minutes) / total_minutes) * 100 %}
                             {% set width = ((end_minutes - start_minutes) / total_minutes) * 100 %}
-                            <div class="busy-block" style="left:{{ left }}%;width:{{ width }}%;" title="预约时间: {{ period.start }} - {{ period.end }}">
-                                <i class="fas fa-spa"></i>
-                                {{ period.start }}~{{ period.end }}
+                            <div class="tl-busy" style="left:{{ left }}%;width:{{ width }}%;" title="预约: {{ period.start }} — {{ period.end }}">
+                                <i class="fas fa-spa"></i>&nbsp;{{ period.start }} ~ {{ period.end }}
                             </div>
                             {% endfor %}
                         </div>
@@ -362,11 +236,10 @@
                     </div>
                 {% endif %}
             </div>
-            
+
             <div class="actions">
-                <a href="/" class="nav-btn">
-                    <i class="fas fa-home"></i>
-                    返回主界面
+                <a href="/" class="btn btn-primary">
+                    <i class="fas fa-home"></i> 返回主界面
                 </a>
             </div>
         </div>

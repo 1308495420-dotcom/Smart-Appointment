@@ -1,0 +1,18 @@
+# 智能预约助手 docker-compose
+# 启动: docker-compose up -d
+# 停止: docker-compose down
+
+version: "3.8"
+
+services:
+  app:
+    build: .
+    container_name: smart-appointment
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # 持久化数据库
+      - ./data:/app/data
+    restart: unless-stopped

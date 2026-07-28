@@ -28,7 +28,7 @@ class AppointmentAgent:
         self.session_id = session_id or str(uuid.uuid4())
         self.unrelated_callback = unrelated_callback
         self.state = None
-        
+
         # 初始化LLM
         self.llm = self._initialize_llm()
         

@@ -23,14 +23,12 @@ class TaskClassificationAgent:
     """
     
     def __init__(self, appointment_agent, consultant_agent):
-        # 基础设置
         self.appointment_agent = appointment_agent
         self.consultant_agent = consultant_agent
+        self.current_context = {}
         
-        # 初始化LLM
         self.llm = self._initialize_llm()
         
-        # 初始化组件
         self.state_manager = StateManager(SharedState())
         self.task_classifier = TaskClassifier(self.llm)
         self.agent_router = AgentRouter(
@@ -46,10 +44,7 @@ class TaskClassificationAgent:
             self.unrelated_handler
         )
         
-        # 设置回调函数
         self._setup_callbacks()
-        
-        # 保持向后兼容的state属性
         self.state = self.state_manager.state
 
     def _initialize_llm(self):
@@ -72,29 +67,29 @@ class TaskClassificationAgent:
         """分类任务（向后兼容方法）"""
         return await self.classification_processor.process_task_sync(task)
 
-    async def classify_task_stream(self, task):
+    async def classify_task_stream(self, task, context=None):
         """流式分类任务（主要入口）"""
+        if context:
+            self.current_context = context
         async for token in self.classification_processor.process_task_stream(task):
             yield token
 
     async def handle_unrelated(self, user_input):
         """处理无关请求（同步版本）"""
-        # 与预约无关的请求应该重新进行分类，而不是直接拒绝
         print(f"[DEBUG] 预约机器人转交的请求：{user_input}")
-        
-        # 重新进行任务分类
+
+        # 重新进行任务分类，_redirect_count=1 表示重入，启用防死循环计数
         result = ""
-        async for token in self.classification_processor.process_task_stream(user_input):
+        async for token in self.classification_processor.process_task_stream(user_input, _redirect_count=1):
             result += token
         return result
 
     async def handle_unrelated_async(self, user_input):
         """处理无关请求（异步流版本）"""
-        # 与预约无关的请求应该重新进行分类，而不是直接拒绝
         print(f"[DEBUG] 预约机器人转交的请求：{user_input}")
-        
-        # 重新进行任务分类
-        async for token in self.classification_processor.process_task_stream(user_input):
+
+        # 重新进行任务分类，_redirect_count=1 表示重入，启用防死循环计数
+        async for token in self.classification_processor.process_task_stream(user_input, _redirect_count=1):
             yield token
 
     # ===========================================
